@@ -1,0 +1,92 @@
+export type Category = {
+  id: string
+  name: string
+  monthly_budget: number
+  color: string
+  icon: string
+  sort_order: number
+  created_at: string
+}
+
+export type PaymentMethod = 'efectivo' | 'debito' | 'credito' | 'transferencia' | 'otro'
+export type ExpenseSource = 'manual' | 'voice' | 'receipt'
+
+export type Expense = {
+  id: string
+  amount: number
+  category_id: string | null
+  merchant: string | null
+  spent_at: string
+  payment_method: PaymentMethod | null
+  note: string | null
+  source: ExpenseSource
+  receipt_id: string | null
+  created_at: string
+  categories?: Category | null
+}
+
+export type Receipt = {
+  id: string
+  image_url: string | null
+  merchant: string | null
+  total: number | null
+  purchased_at: string | null
+  raw_json: ParsedReceipt | null
+  created_at: string
+}
+
+export type ReceiptItem = {
+  id?: string
+  receipt_id?: string
+  description: string
+  quantity: number
+  unit_price: number
+  category_id: string | null
+  categories?: Category | null
+}
+
+export type ParsedExpense = {
+  monto: number
+  categoria: string
+  comercio?: string
+  fecha?: string
+  medio_de_pago?: string
+  nota?: string
+}
+
+export type ParsedReceiptItem = {
+  descripcion: string
+  cantidad: number
+  precio_unitario: number
+  categoria: string
+}
+
+export type ParsedReceipt = {
+  comercio: string
+  fecha: string
+  total: number
+  items: ParsedReceiptItem[]
+}
+
+export type CategorySummary = {
+  category: Category
+  spent: number
+  percentageOfBudget: number
+  overBudget: boolean
+}
+
+export type MonthSummary = {
+  totalSpent: number
+  totalBudget: number
+  byCategory: CategorySummary[]
+}
+
+export type ExpenseFormData = {
+  amount: string
+  category_id: string
+  merchant: string
+  spent_at: string
+  payment_method: PaymentMethod | ''
+  note: string
+  source: ExpenseSource
+}
