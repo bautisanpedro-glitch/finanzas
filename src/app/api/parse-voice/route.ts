@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
+import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai'
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
 
 const CATEGORIES = [
   'Vivienda', 'Alimentación', 'Transporte', 'Entretenimiento',
@@ -15,57 +15,59 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const response = await client.messages.create({
-      model: 'claude-sonnet-5',
-      max_tokens: 512,
+    const model = genAI.getGenerativeModel({
+      model: 'gemini-2.0-flash',
       tools: [{
-        name: 'extract_expense',
-        description: 'Extrae los datos del gasto de un texto en español rioplatense',
-        input_schema: {
-          type: 'object' as const,
-          properties: {
-            monto: {
-              type: 'number',
-              description: 'Monto en pesos argentinos (número sin símbolo ni puntos de miles)'
+        functionDeclarations: [{
+          name: 'extract_expense',
+          description: 'Extrae los datos del gasto de un texto en español rioplatense',
+          parameters: {
+            type: SchemaType.OBJECT,
+            properties: {
+              monto: {
+                type: SchemaType.NUMBER,
+                description: 'Monto en pesos argentinos (número sin símbolo ni puntos de miles)'
+              },
+              categoria: {
+                type: SchemaType.STRING,
+                description: `Categoría del gasto. Una de: ${CATEGORIES.join(', ')}`
+              },
+              comercio: {
+                type: SchemaType.STRING,
+                description: 'Nombre del comercio o lugar donde se realizó el gasto'
+              },
+              fecha: {
+                type: SchemaType.STRING,
+                description: 'Fecha del gasto en formato YYYY-MM-DD. Si no se menciona, usar la fecha actual.'
+              },
+              medio_de_pago: {
+                type: SchemaType.STRING,
+                description: 'Medio de pago: efectivo, debito, credito, transferencia u otro'
+              },
+              nota: {
+                type: SchemaType.STRING,
+                description: 'Nota o detalle adicional del gasto'
+              }
             },
-            categoria: {
-              type: 'string',
-              description: `Categoría del gasto. Debe ser una de: ${CATEGORIES.join(', ')}`
-            },
-            comercio: {
-              type: 'string',
-              description: 'Nombre del comercio o lugar donde se realizó el gasto'
-            },
-            fecha: {
-              type: 'string',
-              description: 'Fecha del gasto en formato YYYY-MM-DD. Si no se menciona, usar la fecha actual.'
-            },
-            medio_de_pago: {
-              type: 'string',
-              enum: ['efectivo', 'debito', 'credito', 'transferencia', 'otro'],
-              description: 'Medio de pago usado'
-            },
-            nota: {
-              type: 'string',
-              description: 'Nota o detalle adicional del gasto'
-            }
-          },
-          required: ['monto', 'categoria']
-        }
+            required: ['monto', 'categoria']
+          }
+        }]
       }],
-      tool_choice: { type: 'tool', name: 'extract_expense' },
-      messages: [{
-        role: 'user',
-        content: `Hoy es ${new Date().toISOString().slice(0, 10)}. Extraé los datos de este gasto: "${text}"`
-      }]
+      toolConfig: {
+        functionCallingConfig: { mode: 'ANY' as const, allowedFunctionNames: ['extract_expense'] }
+      }
     })
 
-    const toolUse = response.content.find(c => c.type === 'tool_use')
-    if (!toolUse || toolUse.type !== 'tool_use') {
+    const result = await model.generateContent(
+      `Hoy es ${new Date().toISOString().slice(0, 10)}. Extraé los datos de este gasto: "${text}"`
+    )
+
+    const functionCall = result.response.functionCalls()?.[0]
+    if (!functionCall) {
       return NextResponse.json({ error: 'No se pudo interpretar el gasto' }, { status: 422 })
     }
 
-    return NextResponse.json({ result: toolUse.input })
+    return NextResponse.json({ result: functionCall.args })
   } catch (err) {
     console.error('parse-voice error:', err)
     return NextResponse.json({ error: 'Error al procesar el texto' }, { status: 500 })
