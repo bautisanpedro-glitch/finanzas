@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai'
+import { GoogleGenerativeAI, SchemaType, FunctionCallingMode } from '@google/generative-ai'
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
 
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
         }]
       }],
       toolConfig: {
-        functionCallingConfig: { mode: 'ANY' as const, allowedFunctionNames: ['extract_receipt'] }
+        functionCallingConfig: { mode: FunctionCallingMode.ANY, allowedFunctionNames: ['extract_receipt'] }
       }
     })
 
