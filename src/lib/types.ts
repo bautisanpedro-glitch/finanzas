@@ -11,6 +11,15 @@ export type Category = {
 export type PaymentMethod = 'efectivo' | 'debito' | 'credito' | 'transferencia' | 'otro'
 export type ExpenseSource = 'manual' | 'voice' | 'receipt'
 
+export type Person = {
+  id: string
+  name: string
+  emoji: string
+  color: string
+  sort_order: number
+  created_at: string
+}
+
 export type Expense = {
   id: string
   amount: number
@@ -21,8 +30,43 @@ export type Expense = {
   note: string | null
   source: ExpenseSource
   receipt_id: string | null
+  paid_by: string | null
+  reimbursable: boolean
   created_at: string
   categories?: Category | null
+  people?: Person | null
+}
+
+export type Income = {
+  id: string
+  amount: number
+  description: string | null
+  person_id: string | null
+  received_at: string
+  created_at: string
+  people?: Person | null
+}
+
+export type Settlement = {
+  id: string
+  person_id: string
+  amount: number
+  note: string | null
+  settled_at: string
+  created_at: string
+  people?: Person | null
+}
+
+/**
+ * Deuda con una persona: lo que puso de su bolsillo en gastos marcados
+ * como reembolsables, menos lo que ya se le transfirió.
+ */
+export type Debt = {
+  person: Person
+  advanced: number   // total de gastos reembolsables que pagó
+  settled: number    // total ya transferido
+  balance: number    // advanced - settled → lo que falta transferirle
+  expenseCount: number
 }
 
 export type Receipt = {
@@ -89,4 +133,12 @@ export type ExpenseFormData = {
   payment_method: PaymentMethod | ''
   note: string
   source: ExpenseSource
+  paid_by: string
+  reimbursable: boolean
+}
+
+export type MonthBalance = {
+  totalIncome: number
+  totalSpent: number
+  available: number
 }

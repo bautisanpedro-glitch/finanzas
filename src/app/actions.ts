@@ -11,6 +11,13 @@ async function checkAuth() {
   if (!(await isValidCookie(val))) throw new Error('No autorizado')
 }
 
+/** Revalida todas las vistas que dependen de gastos/ingresos/deudas. */
+function revalidateAll() {
+  for (const p of ['/', '/transacciones', '/presupuesto', '/estadisticas', '/deudas', '/ingresos']) {
+    revalidatePath(p)
+  }
+}
+
 export async function addExpense(data: {
   amount: number
   category_id: string | null
@@ -20,6 +27,8 @@ export async function addExpense(data: {
   note: string
   source: ExpenseSource
   receipt_id?: string | null
+  paid_by?: string | null
+  reimbursable?: boolean
 }) {
   await checkAuth()
   const supabase = getSupabaseAdmin()
@@ -32,12 +41,11 @@ export async function addExpense(data: {
     note: data.note || null,
     source: data.source,
     receipt_id: data.receipt_id || null,
+    paid_by: data.paid_by || null,
+    reimbursable: data.reimbursable ?? false,
   })
   if (error) throw error
-  revalidatePath('/')
-  revalidatePath('/transacciones')
-  revalidatePath('/presupuesto')
-  revalidatePath('/estadisticas')
+  revalidateAll()
 }
 
 export async function deleteExpense(id: string) {
@@ -45,10 +53,7 @@ export async function deleteExpense(id: string) {
   const supabase = getSupabaseAdmin()
   const { error } = await supabase.from('expenses').delete().eq('id', id)
   if (error) throw error
-  revalidatePath('/')
-  revalidatePath('/transacciones')
-  revalidatePath('/presupuesto')
-  revalidatePath('/estadisticas')
+  revalidateAll()
 }
 
 export async function updateCategoryBudget(id: string, monthly_budget: number) {
@@ -58,6 +63,104 @@ export async function updateCategoryBudget(id: string, monthly_budget: number) {
   if (error) throw error
   revalidatePath('/')
   revalidatePath('/presupuesto')
+}
+
+// ─────────────────────────── PERSONAS ───────────────────────────
+
+export async function addPerson(data: { name: string; emoji: string; color: string }) {
+  await checkAuth()
+  const supabase = getSupabaseAdmin()
+
+  const { data: last } = await supabase
+    .from('people')
+    .select('sort_order')
+    .order('sort_order', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  const { error } = await supabase.from('people').insert({
+    name: data.name.trim(),
+    emoji: data.emoji || '👤',
+    color: data.color || '#6366F1',
+    sort_order: (last?.sort_order ?? 0) + 1,
+  })
+  if (error) throw error
+  revalidateAll()
+}
+
+export async function updatePerson(id: string, data: { name: string; emoji: string; color: string }) {
+  await checkAuth()
+  const supabase = getSupabaseAdmin()
+  const { error } = await supabase
+    .from('people')
+    .update({ name: data.name.trim(), emoji: data.emoji, color: data.color })
+    .eq('id', id)
+  if (error) throw error
+  revalidateAll()
+}
+
+export async function deletePerson(id: string) {
+  await checkAuth()
+  const supabase = getSupabaseAdmin()
+  const { error } = await supabase.from('people').delete().eq('id', id)
+  if (error) throw error
+  revalidateAll()
+}
+
+// ─────────────────────────── INGRESOS ───────────────────────────
+
+export async function addIncome(data: {
+  amount: number
+  description: string
+  person_id: string | null
+  received_at: string
+}) {
+  await checkAuth()
+  const supabase = getSupabaseAdmin()
+  const { error } = await supabase.from('incomes').insert({
+    amount: data.amount,
+    description: data.description || null,
+    person_id: data.person_id || null,
+    received_at: data.received_at,
+  })
+  if (error) throw error
+  revalidateAll()
+}
+
+export async function deleteIncome(id: string) {
+  await checkAuth()
+  const supabase = getSupabaseAdmin()
+  const { error } = await supabase.from('incomes').delete().eq('id', id)
+  if (error) throw error
+  revalidateAll()
+}
+
+// ───────────────────── SALDAR DEUDA (settlements) ─────────────────────
+
+export async function addSettlement(data: {
+  person_id: string
+  amount: number
+  note: string
+  settled_at: string
+}) {
+  await checkAuth()
+  const supabase = getSupabaseAdmin()
+  const { error } = await supabase.from('settlements').insert({
+    person_id: data.person_id,
+    amount: data.amount,
+    note: data.note || null,
+    settled_at: data.settled_at,
+  })
+  if (error) throw error
+  revalidateAll()
+}
+
+export async function deleteSettlement(id: string) {
+  await checkAuth()
+  const supabase = getSupabaseAdmin()
+  const { error } = await supabase.from('settlements').delete().eq('id', id)
+  if (error) throw error
+  revalidateAll()
 }
 
 export async function saveReceipt(data: {

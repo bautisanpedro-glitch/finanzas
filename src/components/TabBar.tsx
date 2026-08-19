@@ -6,8 +6,9 @@ import clsx from 'clsx'
 const tabs = [
   { href: '/', icon: '🏠', label: 'Inicio' },
   { href: '/transacciones', icon: '📋', label: 'Gastos' },
+  { href: '/deudas', icon: '🤝', label: 'Deudas' },
+  { href: '/ingresos', icon: '💰', label: 'Ingresos' },
   { href: '/presupuesto', icon: '📊', label: 'Presupuesto' },
-  { href: '/estadisticas', icon: '📈', label: 'Estadísticas' },
 ]
 
 export function TabBar() {
