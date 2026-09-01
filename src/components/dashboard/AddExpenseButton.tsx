@@ -7,17 +7,17 @@ export function AddExpenseButton() {
 
   return (
     <>
-      {/* Overlay */}
+      {/* Overlay — encima del TabBar (z-50) para que no queden tabs clickeables */}
       {open && (
         <div
-          className="fixed inset-0 bg-black/40 z-40"
+          className="fixed inset-0 bg-black/40 z-[55]"
           onClick={() => setOpen(false)}
         />
       )}
 
       {/* Options menu */}
       {open && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-3 items-center">
+        <div className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-3 items-center">
           <Link
             href="/nuevo-gasto?modo=ticket"
             onClick={() => setOpen(false)}
@@ -57,7 +57,7 @@ export function AddExpenseButton() {
       {/* FAB */}
       <button
         onClick={() => setOpen(o => !o)}
-        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 w-14 h-14 bg-primary-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl active:scale-95 transition-transform"
+        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-[60] w-14 h-14 bg-primary-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl active:scale-95 transition-transform"
       >
         {open ? '✕' : '+'}
       </button>

@@ -21,6 +21,20 @@ html, body {
   padding-top: env(safe-area-inset-top, 0px);
 }
 
+/* Bottom sheet.
+   dvh descuenta la barra del navegador y el teclado en mobile; vh queda
+   como fallback para iOS < 16.4. Sin esto el sheet se extiende abajo del
+   área visible y el botón de guardar queda inalcanzable. */
+.sheet-panel {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+/* Footer del sheet: despeja el notch/home indicator del iPhone */
+.pb-safe-4 {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* Evitar zoom en inputs iOS */
 input, select, textarea {
   font-size: 16px;

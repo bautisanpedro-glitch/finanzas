@@ -5,6 +5,7 @@ import { useExpenses } from '@/hooks/useExpenses'
 import { usePeople } from '@/hooks/usePeople'
 import { addIncome, deleteIncome } from '@/app/actions'
 import { formatARS, formatDate, formatMonthYear, todayISO } from '@/lib/format'
+import { Sheet } from '@/components/ui/Sheet'
 
 export default function IngresosPage() {
   const { incomes, totalIncome, loading } = useIncomes()
@@ -145,17 +146,20 @@ function AddIncomeSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full bg-white rounded-t-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto max-w-lg mx-auto">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">Nuevo ingreso</h2>
-          <button onClick={onClose} className="text-slate-400 text-2xl leading-none px-2" aria-label="Cerrar">
-            ×
-          </button>
-        </div>
-
-        <div className="text-center py-2">
+    <Sheet
+      onClose={onClose}
+      title="Nuevo ingreso"
+      footer={
+        <button
+          onClick={save}
+          disabled={saving}
+          className="w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-semibold disabled:opacity-50"
+        >
+          {saving ? 'Guardando...' : 'Guardar ingreso'}
+        </button>
+      }
+    >
+      <div className="text-center py-2">
           <div className="flex items-center justify-center gap-2">
             <span className="text-2xl font-bold text-slate-400">$</span>
             <input
@@ -214,15 +218,6 @@ function AddIncomeSheet({
         </div>
 
         {error && <p className="text-red-500 text-sm">{error}</p>}
-
-        <button
-          onClick={save}
-          disabled={saving}
-          className="w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-semibold disabled:opacity-50"
-        >
-          {saving ? 'Guardando...' : 'Guardar ingreso'}
-        </button>
-      </div>
-    </div>
+    </Sheet>
   )
 }

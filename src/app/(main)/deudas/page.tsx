@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useDebts } from '@/hooks/useDebts'
 import { addPerson, updatePerson, deletePerson, addSettlement } from '@/app/actions'
 import { formatARS } from '@/lib/format'
+import { Sheet } from '@/components/ui/Sheet'
 import type { Debt, Person } from '@/lib/types'
 
 const EMOJIS = ['👤', '👨', '👩', '🧑', '👦', '👧', '🧔', '👱', '🙋', '💁']
@@ -181,7 +182,30 @@ function PersonSheet({ person, onClose }: { person?: Person; onClose: () => void
   }
 
   return (
-    <Sheet onClose={onClose} title={person ? 'Editar persona' : 'Nueva persona'}>
+    <Sheet
+      onClose={onClose}
+      title={person ? 'Editar persona' : 'Nueva persona'}
+      footer={
+        <>
+          <button
+            onClick={save}
+            disabled={saving}
+            className="w-full bg-primary-600 text-white py-3.5 rounded-2xl font-semibold disabled:opacity-50"
+          >
+            {saving ? 'Guardando...' : 'Guardar'}
+          </button>
+          {person && (
+            <button
+              onClick={remove}
+              disabled={saving}
+              className="w-full text-rose-600 py-2 text-sm font-medium disabled:opacity-50"
+            >
+              Eliminar persona
+            </button>
+          )}
+        </>
+      }
+    >
       <div>
         <label className="text-xs text-slate-400 font-medium block mb-1">NOMBRE</label>
         <input
@@ -228,24 +252,6 @@ function PersonSheet({ person, onClose }: { person?: Person; onClose: () => void
       </div>
 
       {error && <p className="text-red-500 text-sm">{error}</p>}
-
-      <button
-        onClick={save}
-        disabled={saving}
-        className="w-full bg-primary-600 text-white py-3.5 rounded-2xl font-semibold disabled:opacity-50"
-      >
-        {saving ? 'Guardando...' : 'Guardar'}
-      </button>
-
-      {person && (
-        <button
-          onClick={remove}
-          disabled={saving}
-          className="w-full text-rose-600 py-2 text-sm font-medium disabled:opacity-50"
-        >
-          Eliminar persona
-        </button>
-      )}
     </Sheet>
   )
 }
@@ -281,7 +287,19 @@ function SettleSheet({ debt, onClose }: { debt: Debt; onClose: () => void }) {
   }
 
   return (
-    <Sheet onClose={onClose} title={`Transferencia a ${debt.person.name}`}>
+    <Sheet
+      onClose={onClose}
+      title={`Transferencia a ${debt.person.name}`}
+      footer={
+        <button
+          onClick={save}
+          disabled={saving}
+          className="w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-semibold disabled:opacity-50"
+        >
+          {saving ? 'Guardando...' : 'Registrar transferencia'}
+        </button>
+      }
+    >
       <p className="text-sm text-slate-500 -mt-1">
         Debe pendiente: <strong className="text-slate-800">{formatARS(debt.balance)}</strong>
       </p>
@@ -309,41 +327,6 @@ function SettleSheet({ debt, onClose }: { debt: Debt; onClose: () => void }) {
       </div>
 
       {error && <p className="text-red-500 text-sm">{error}</p>}
-
-      <button
-        onClick={save}
-        disabled={saving}
-        className="w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-semibold disabled:opacity-50"
-      >
-        {saving ? 'Guardando...' : 'Registrar transferencia'}
-      </button>
     </Sheet>
-  )
-}
-
-// ─────────────────────── Bottom sheet reutilizable ───────────────────────
-
-function Sheet({
-  title,
-  onClose,
-  children,
-}: {
-  title: string
-  onClose: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full bg-white rounded-t-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto max-w-lg mx-auto">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-          <button onClick={onClose} className="text-slate-400 text-2xl leading-none px-2" aria-label="Cerrar">
-            ×
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
   )
 }

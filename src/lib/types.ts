@@ -9,7 +9,7 @@ export type Category = {
 }
 
 export type PaymentMethod = 'efectivo' | 'debito' | 'credito' | 'transferencia' | 'otro'
-export type ExpenseSource = 'manual' | 'voice' | 'receipt'
+export type ExpenseSource = 'manual' | 'voice' | 'receipt' | 'super'
 
 export type Person = {
   id: string
@@ -30,6 +30,8 @@ export type Expense = {
   note: string | null
   source: ExpenseSource
   receipt_id: string | null
+  /** Id de la lista de la app Súper de la que vino este gasto. */
+  super_list_id: string | null
   paid_by: string | null
   reimbursable: boolean
   created_at: string
@@ -133,6 +135,7 @@ export type ExpenseFormData = {
   payment_method: PaymentMethod | ''
   note: string
   source: ExpenseSource
+  super_list_id?: string
   paid_by: string
   reimbursable: boolean
 }

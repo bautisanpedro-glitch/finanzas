@@ -7,6 +7,7 @@ import { useDebts } from '@/hooks/useDebts'
 import { BudgetProgress } from '@/components/dashboard/BudgetProgress'
 import { RecentExpenses } from '@/components/dashboard/RecentExpenses'
 import { AddExpenseButton } from '@/components/dashboard/AddExpenseButton'
+import { SuperPurchases } from '@/components/dashboard/SuperPurchases'
 import { DonutChart } from '@/components/dashboard/DonutChart'
 import { formatMonthYear, formatARS } from '@/lib/format'
 
@@ -69,6 +70,9 @@ export default function DashboardPage() {
           </Link>
         )}
       </div>
+
+      {/* Compras del súper que faltan cargar */}
+      <SuperPurchases />
 
       {/* Deudas pendientes */}
       {totalOwed > 0 && (

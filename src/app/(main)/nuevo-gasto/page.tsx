@@ -1,21 +1,54 @@
 'use client'
-import { Suspense, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ExpenseForm } from '@/components/expenses/ExpenseForm'
 import { VoiceRecorder } from '@/components/expenses/VoiceRecorder'
 import { ReceiptUploader } from '@/components/receipt/ReceiptUploader'
+import { todayISO } from '@/lib/format'
 import type { ExpenseFormData, ParsedExpense } from '@/lib/types'
 
 type Mode = 'manual' | 'voz' | 'ticket'
+
+/**
+ * Datos que pueden llegar por querystring. Es la puerta de entrada de las
+ * "compras del súper por cargar" (ver components/dashboard/SuperPurchases.tsx):
+ * vienen comercio, fecha, categoría y el total estimado ya puestos, y lo único
+ * que queda por completar es el importe real.
+ */
+function prefillFromParams(
+  params: { get(key: string): string | null },
+): Partial<ExpenseFormData> | null {
+  const superListId = params.get('super')
+  const monto = params.get('monto')
+  const comercio = params.get('comercio')
+
+  if (!superListId && !monto && !comercio) return null
+
+  return {
+    amount: monto ?? '',
+    merchant: comercio ?? '',
+    note: params.get('nota') ?? '',
+    category_id: params.get('categoria') ?? '',
+    spent_at: params.get('fecha') ?? todayISO(),
+    source: superListId ? 'super' : 'manual',
+    ...(superListId ? { super_list_id: superListId } : {}),
+  }
+}
 
 function NuevoGastoContent() {
   const params = useSearchParams()
   const router = useRouter()
   const [mode, setMode] = useState<Mode>((params.get('modo') as Mode) ?? 'manual')
-  const [prefilled, setPrefilled] = useState<Partial<ExpenseFormData> | null>(null)
+
+  // El prefill de la URL es la base estable; el del dictado lo pisa mientras
+  // dure. Así, si venís de una compra del súper y tocás "Voz" y después volvés
+  // a "Manual", no se pierde el vínculo con la lista.
+  const urlPrefill = useMemo(() => prefillFromParams(params), [params])
+  const [voicePrefill, setVoicePrefill] = useState<Partial<ExpenseFormData> | null>(null)
+  const prefilled = voicePrefill ?? urlPrefill
 
   function handleVoiceResult(parsed: ParsedExpense) {
-    setPrefilled({
+    setVoicePrefill({
       amount: String(parsed.monto),
       merchant: parsed.comercio ?? '',
       note: parsed.nota ?? '',
@@ -42,7 +75,7 @@ function NuevoGastoContent() {
         {(['manual', 'voz', 'ticket'] as Mode[]).map(m => (
           <button
             key={m}
-            onClick={() => { setMode(m); setPrefilled(null) }}
+            onClick={() => { setMode(m); setVoicePrefill(null) }}
             className={`flex-1 py-2.5 rounded-xl text-sm font-medium transition-colors capitalize ${
               mode === m
                 ? 'bg-primary-600 text-white'
