@@ -29,7 +29,6 @@ export async function addExpense(data: {
   receipt_id?: string | null
   paid_by?: string | null
   reimbursable?: boolean
-  super_list_id?: string | null
 }) {
   await checkAuth()
   const supabase = getSupabaseAdmin()
@@ -44,7 +43,6 @@ export async function addExpense(data: {
     receipt_id: data.receipt_id || null,
     paid_by: data.paid_by || null,
     reimbursable: data.reimbursable ?? false,
-    super_list_id: data.super_list_id || null,
   })
   if (error) throw error
   revalidateAll()

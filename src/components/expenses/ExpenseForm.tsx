@@ -65,7 +65,6 @@ export function ExpenseForm({ prefilled, receiptId, onSaved }: Props) {
         receipt_id: receiptId || null,
         paid_by: form.paid_by || null,
         reimbursable: form.reimbursable,
-        super_list_id: form.super_list_id ?? null,
       })
       if (onSaved) onSaved()
       else router.push('/')

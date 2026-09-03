@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useId } from 'react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 import type { Person, Expense, Settlement, Debt } from '@/lib/types'
 
@@ -8,6 +8,8 @@ import type { Person, Expense, Settlement, Debt } from '@/lib/types'
  * anterior sigue existiendo hasta que se transfiere la plata.
  */
 export function useDebts() {
+  // Único por instancia: ver la nota en useExpenses.
+  const channelId = useId().replace(/:/g, '')
   const [people, setPeople] = useState<Person[]>([])
   const [advances, setAdvances] = useState<Expense[]>([])
   const [settlements, setSettlements] = useState<Settlement[]>([])
@@ -41,13 +43,13 @@ export function useDebts() {
     fetchData()
     const supabase = getSupabaseBrowser()
     const channel = supabase
-      .channel('debts-realtime')
+      .channel(`debts-realtime-${channelId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, fetchData)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements' }, fetchData)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, fetchData)
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [fetchData])
+  }, [fetchData, channelId])
 
   const debts: Debt[] = useMemo(() => {
     return people

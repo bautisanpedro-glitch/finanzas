@@ -1,10 +1,12 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 import type { Category, CategorySummary } from '@/lib/types'
 import { startOfMonth, endOfMonth } from 'date-fns'
 
 export function useBudget(month: Date = new Date()) {
+  // Único por instancia: ver la nota en useExpenses.
+  const channelId = useId().replace(/:/g, '')
   const [categories, setCategories] = useState<Category[]>([])
   const [summaries, setSummaries] = useState<CategorySummary[]>([])
   const [totalSpent, setTotalSpent] = useState(0)
@@ -73,12 +75,12 @@ export function useBudget(month: Date = new Date()) {
     fetch()
     const supabase = getSupabaseBrowser()
     const channel = supabase
-      .channel('budget-realtime')
+      .channel(`budget-realtime-${channelId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, fetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, fetch)
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [fetch])
+  }, [fetch, channelId])
 
   return { categories, summaries, totalSpent, totalBudget, loading, error, refetch: fetch }
 }

@@ -10,19 +10,16 @@ import type { ExpenseFormData, ParsedExpense } from '@/lib/types'
 type Mode = 'manual' | 'voz' | 'ticket'
 
 /**
- * Datos que pueden llegar por querystring. Es la puerta de entrada de las
- * "compras del súper por cargar" (ver components/dashboard/SuperPurchases.tsx):
- * vienen comercio, fecha, categoría y el total estimado ya puestos, y lo único
- * que queda por completar es el importe real.
+ * Datos que pueden llegar por querystring, para abrir el formulario con
+ * campos ya completos desde un link.
  */
 function prefillFromParams(
   params: { get(key: string): string | null },
 ): Partial<ExpenseFormData> | null {
-  const superListId = params.get('super')
   const monto = params.get('monto')
   const comercio = params.get('comercio')
 
-  if (!superListId && !monto && !comercio) return null
+  if (!monto && !comercio) return null
 
   return {
     amount: monto ?? '',
@@ -30,8 +27,7 @@ function prefillFromParams(
     note: params.get('nota') ?? '',
     category_id: params.get('categoria') ?? '',
     spent_at: params.get('fecha') ?? todayISO(),
-    source: superListId ? 'super' : 'manual',
-    ...(superListId ? { super_list_id: superListId } : {}),
+    source: 'manual',
   }
 }
 
@@ -41,8 +37,7 @@ function NuevoGastoContent() {
   const [mode, setMode] = useState<Mode>((params.get('modo') as Mode) ?? 'manual')
 
   // El prefill de la URL es la base estable; el del dictado lo pisa mientras
-  // dure. Así, si venís de una compra del súper y tocás "Voz" y después volvés
-  // a "Manual", no se pierde el vínculo con la lista.
+  // dure. Así, si cambiás de modo y volvés, no se pierden los datos del link.
   const urlPrefill = useMemo(() => prefillFromParams(params), [params])
   const [voicePrefill, setVoicePrefill] = useState<Partial<ExpenseFormData> | null>(null)
   const prefilled = voicePrefill ?? urlPrefill

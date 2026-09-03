@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useId } from 'react'
 import { getSupabaseBrowser } from '@/lib/supabase/client'
 import type { Expense, Category } from '@/lib/types'
 import { startOfMonth, endOfMonth } from 'date-fns'
@@ -10,6 +10,12 @@ export type UseExpensesOptions = {
 
 export function useExpenses(options: UseExpensesOptions = {}) {
   const month = options.month ?? new Date()
+  // El nombre del canal tiene que ser único por instancia del hook.
+  // supabase.channel('x') devuelve el canal YA existente si el nombre se
+  // repite, y hacerle .on() después de que fue suscrito tira
+  // "cannot add 'postgres_changes' callbacks after subscribe()".
+  // Pasa si dos componentes de la misma pantalla usan este hook.
+  const channelId = useId().replace(/:/g, '')
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,16 +55,17 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     fetchData()
     const supabase = getSupabaseBrowser()
     const channel = supabase
-      .channel('expenses-realtime')
+      .channel(`expenses-realtime-${channelId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, fetchData)
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [fetchData])
+  }, [fetchData, channelId])
 
   return { expenses, categories, loading, error, refetch: fetchData }
 }
 
 export function useAllExpenses() {
+  const channelId = useId().replace(/:/g, '')
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -87,11 +94,11 @@ export function useAllExpenses() {
     fetch()
     const supabase = getSupabaseBrowser()
     const channel = supabase
-      .channel('all-expenses-realtime')
+      .channel(`all-expenses-realtime-${channelId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, fetch)
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [fetch])
+  }, [fetch, channelId])
 
   return { expenses, categories, loading, refetch: fetch }
 }
