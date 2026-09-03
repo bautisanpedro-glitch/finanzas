@@ -11,14 +11,19 @@ export function useIncomes(month?: Date) {
 
   const fetchIncomes = useCallback(async () => {
     const supabase = getSupabaseBrowser()
-    const { data } = await supabase
-      .from('incomes')
-      .select('*, people(*)')
-      .gte('received_at', startOfMonth(target).toISOString())
-      .lte('received_at', endOfMonth(target).toISOString())
-      .order('received_at', { ascending: false })
-    if (data) setIncomes(data as Income[])
-    setLoading(false)
+    try {
+      const { data } = await supabase
+        .from('incomes')
+        .select('*, people(*)')
+        .gte('received_at', startOfMonth(target).toISOString())
+        .lte('received_at', endOfMonth(target).toISOString())
+        .order('received_at', { ascending: false })
+      if (data) setIncomes(data as Income[])
+    } catch {
+      // Sin tabla de ingresos el total queda en 0 y la app sigue andando.
+    } finally {
+      setLoading(false)
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target.getFullYear(), target.getMonth()])
 

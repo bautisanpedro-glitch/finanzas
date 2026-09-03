@@ -9,9 +9,15 @@ export function usePeople() {
 
   const fetchPeople = useCallback(async () => {
     const supabase = getSupabaseBrowser()
-    const { data } = await supabase.from('people').select('*').order('sort_order')
-    if (data) setPeople(data as Person[])
-    setLoading(false)
+    try {
+      const { data } = await supabase.from('people').select('*').order('sort_order')
+      if (data) setPeople(data as Person[])
+    } catch {
+      // Si la tabla todavía no existe (falta correr la migración), la app
+      // sigue andando: simplemente no hay personas para elegir.
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {

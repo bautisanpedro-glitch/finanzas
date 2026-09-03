@@ -20,21 +20,29 @@ export function useExpenses(options: UseExpensesOptions = {}) {
     const start = startOfMonth(month).toISOString()
     const end = endOfMonth(month).toISOString()
 
-    const [expRes, catRes] = await Promise.all([
-      supabase
-        .from('expenses')
-        .select('*, categories(*)')
-        .gte('spent_at', start)
-        .lte('spent_at', end)
-        .order('spent_at', { ascending: false }),
-      supabase.from('categories').select('*').order('sort_order'),
-    ])
+    try {
+      const [expRes, catRes] = await Promise.all([
+        supabase
+          .from('expenses')
+          .select('*, categories(*)')
+          .gte('spent_at', start)
+          .lte('spent_at', end)
+          .order('spent_at', { ascending: false }),
+        supabase.from('categories').select('*').order('sort_order'),
+      ])
 
-    if (expRes.error) setError(expRes.error.message)
-    else setExpenses(expRes.data as Expense[])
+      if (expRes.error) setError(expRes.error.message)
+      else {
+        setExpenses((expRes.data ?? []) as Expense[])
+        setError(null)
+      }
 
-    if (catRes.data) setCategories(catRes.data)
-    setLoading(false)
+      if (catRes.data) setCategories(catRes.data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudieron cargar los gastos')
+    } finally {
+      setLoading(false)
+    }
   }, [month.getFullYear(), month.getMonth()])
 
   useEffect(() => {
@@ -57,17 +65,22 @@ export function useAllExpenses() {
 
   const fetch = useCallback(async () => {
     const supabase = getSupabaseBrowser()
-    const [expRes, catRes] = await Promise.all([
-      supabase
-        .from('expenses')
-        .select('*, categories(*)')
-        .order('spent_at', { ascending: false })
-        .limit(500),
-      supabase.from('categories').select('*').order('sort_order'),
-    ])
-    if (expRes.data) setExpenses(expRes.data as Expense[])
-    if (catRes.data) setCategories(catRes.data)
-    setLoading(false)
+    try {
+      const [expRes, catRes] = await Promise.all([
+        supabase
+          .from('expenses')
+          .select('*, categories(*)')
+          .order('spent_at', { ascending: false })
+          .limit(500),
+        supabase.from('categories').select('*').order('sort_order'),
+      ])
+      if (expRes.data) setExpenses(expRes.data as Expense[])
+      if (catRes.data) setCategories(catRes.data)
+    } catch {
+      // La pantalla muestra el estado vacío en vez de romperse.
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {

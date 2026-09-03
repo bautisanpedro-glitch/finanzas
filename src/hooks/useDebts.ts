@@ -15,21 +15,26 @@ export function useDebts() {
 
   const fetchData = useCallback(async () => {
     const supabase = getSupabaseBrowser()
-    const [peopleRes, expRes, setRes] = await Promise.all([
-      supabase.from('people').select('*').order('sort_order'),
-      supabase
-        .from('expenses')
-        .select('*, categories(*)')
-        .eq('reimbursable', true)
-        .not('paid_by', 'is', null)
-        .order('spent_at', { ascending: false }),
-      supabase.from('settlements').select('*').order('settled_at', { ascending: false }),
-    ])
+    try {
+      const [peopleRes, expRes, setRes] = await Promise.all([
+        supabase.from('people').select('*').order('sort_order'),
+        supabase
+          .from('expenses')
+          .select('*, categories(*)')
+          .eq('reimbursable', true)
+          .not('paid_by', 'is', null)
+          .order('spent_at', { ascending: false }),
+        supabase.from('settlements').select('*').order('settled_at', { ascending: false }),
+      ])
 
-    if (peopleRes.data) setPeople(peopleRes.data as Person[])
-    if (expRes.data) setAdvances(expRes.data as Expense[])
-    if (setRes.data) setSettlements(setRes.data as Settlement[])
-    setLoading(false)
+      if (peopleRes.data) setPeople(peopleRes.data as Person[])
+      if (expRes.data) setAdvances(expRes.data as Expense[])
+      if (setRes.data) setSettlements(setRes.data as Settlement[])
+    } catch {
+      // Si falta la migración, no hay deudas para mostrar pero la app anda.
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
