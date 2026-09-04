@@ -7,6 +7,7 @@ import { useDebts } from '@/hooks/useDebts'
 import { BudgetProgress } from '@/components/dashboard/BudgetProgress'
 import { RecentExpenses } from '@/components/dashboard/RecentExpenses'
 import { AddExpenseButton } from '@/components/dashboard/AddExpenseButton'
+import { DolarCard } from '@/components/dashboard/DolarCard'
 import { DonutChart } from '@/components/dashboard/DonutChart'
 import { formatMonthYear, formatARS } from '@/lib/format'
 
@@ -92,6 +93,9 @@ export default function DashboardPage() {
           </div>
         </Link>
       )}
+
+      {/* Cotización del dólar */}
+      <DolarCard />
 
       {/* Donut chart */}
       {summaries.filter(s => s.spent > 0).length > 0 && (

@@ -137,6 +137,16 @@ export type ExpenseFormData = {
   reimbursable: boolean
 }
 
+/** Cotización de DolarAPI. Solo usamos oficial y blue. */
+export type DolarRate = {
+  moneda: string
+  casa: 'oficial' | 'blue'
+  nombre: string
+  compra: number
+  venta: number
+  fechaActualizacion: string
+}
+
 export type MonthBalance = {
   totalIncome: number
   totalSpent: number
